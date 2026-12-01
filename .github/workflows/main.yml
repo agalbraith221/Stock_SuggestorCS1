@@ -1,57 +1,18 @@
-name: Sync to Hugging Face Hub + Deploy to Google Cloud Run
+name: Sync to Hugging Face Hub
 
 on:
   push:
-    branches: [main, CS4]
-  workflow_dispatch:
-    inputs:
-      action:
-        description: "deploy or clean"
-        required: true
-        default: deploy
-        type: choice
-        options: [deploy, clean]
+    branches: [main]
 
 jobs:
   sync:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v6
+
       - uses: huggingface/hub-sync@v0.1.0
         with:
           github_repo_id: ${{ github.repository }}
           huggingface_repo_id: agalbraith221/StockSuggestor_CS1
           hf_token: ${{ secrets.HF_TOKEN }}
-
-  deploy:
-    if: github.ref == 'refs/heads/CS4'
-    runs-on: ubuntu-latest
-    env:
-      CLOUDSDK_CORE_DISABLE_PROMPTS: "1"
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v2
-        with:
-          project_id: ${{ secrets.GCP_PROJECT_ID }}
-
-      - name: Build, push and deploy (gcp_build_and_start.sh)
-        if: github.event_name == 'push' || inputs.action == 'deploy'
-        run: bash gcp_build_and_start4.sh
-
-      - name: Delete the Cloud Run service (gcp_clean.sh)
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'clean'
-        run: bash gcp_clean4.sh
